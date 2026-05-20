@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 21 - Moment lực và Ngẫu lực</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuedraggable@4.1.0/dist/vuedraggable.umd.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false } 
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+
+<body class="bg-purple-50 p-4 md:p-8 font-sans min-h-screen text-gray-800">
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-purple-100">
+        
+        <h1 class="text-3xl font-extrabold text-center text-purple-700 mb-2 uppercase tracking-wide">
+            BÀI 21: MOMENT LỰC - NGẪU LỰC TÁC DỤNG QUAY
+        </h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">Vật lí 10 - Chương IV: Mở đầu về động lực học vật rắn</p>
+
+        <div class="flex flex-wrap border-b-2 border-purple-200 mb-6 gap-1 bg-purple-50/50 rounded-t-lg">
+            <button v-for="tab in tabs" :key="tab.id" @click="switchTab(tab.id)"
+                :class="['px-6 py-4 font-bold text-lg transition-all duration-300', 
+                         currentTab === tab.id ? 'bg-purple-600 text-white shadow-md' : 'text-gray-600 hover:bg-purple-100 hover:text-purple-800']">
+                {{ tab.name }}
+            </button>
+        </div>
+
+        <div class="min-h-[500px]">
+
+            <div v-show="currentTab === 'tab1'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-purple-800 border-l-4 border-purple-600 pl-3">Thử thách Phân loại Tác dụng làm quay vật rắn</h2>
+                <p class="mb-6 text-gray-700 text-lg">Yêu cầu cần đạt cốt lõi là phân biệt rõ cơ cấu quay bằng một lực đơn lẻ và ngẫu lực cặp đối xứng. Hãy kéo các thẻ thuộc tính hoặc hiện tượng thực tế ở cột phải thả vào đúng vùng bản chất cơ học ở cột trái.</p>
+                
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-purple-200 pb-2 text-purple-600">Các vùng tác dụng quay mục tiêu</h3>
+                        <div v-for="zone in conceptZones" :key="zone.id" 
+                             class="p-4 rounded-xl border-2 transition-colors duration-300 bg-slate-50"
+                             :class="getZoneColor(zone)">
+                            <div class="font-bold mb-3 text-base text-gray-800" v-html="zone.title"></div>
+                            <draggable v-model="zone.items" group="physics21" item-key="id" @end="triggerMathJax"
+                                class="min-h-[100px] bg-white rounded-lg border-dashed border-2 border-gray-400 p-2 flex flex-col gap-2 justify-center shadow-inner">
+                                <template #item="{element}">
+                                    <div class="p-3 bg-white shadow-md rounded border border-purple-200 cursor-grab active:cursor-grabbing text-left font-medium text-purple-950">
+                                        {{ element.text }}
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-amber-200 pb-2 text-amber-600">Ngân hàng đặc điểm & ví dụ (Xáo trộn)</h3>
+                        <div class="bg-amber-50 p-6 rounded-xl min-h-[350px] border border-amber-200 shadow-inner">
+                            <draggable v-model="formulaBank" group="physics21" item-key="id" @end="triggerMathJax"
+                                class="flex flex-col gap-4 min-h-[250px]">
+                                <template #item="{element}">
+                                    <div class="p-4 bg-white shadow-md rounded-lg border-l-4 border-amber-500 cursor-grab active:cursor-grabbing hover:bg-amber-100 font-medium text-base transition-colors">
+                                        {{ element.text }}
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab2'" class="animate-fade-in text-lg text-gray-800 leading-relaxed space-y-6">
+                <h2 class="text-2xl font-bold text-purple-800 border-l-4 border-purple-600 pl-3">Khung lý thuyết cốt lõi</h2>
+                
+                <div class="bg-purple-50 p-5 rounded-lg border border-purple-200">
+                    <h3 class="text-xl font-bold text-purple-700 mb-2">1. Khái niệm Moment lực ($M$)</h3>
+                    <p class="mb-3">Là đại lượng đặc trưng cho tác dụng làm quay của lực quanh một trục hoặc một điểm cố định. Độ lớn moment lực tỉ lệ thuận với độ lớn của lực và chiều dài cánh tay đòn:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold text-purple-900">
+                        $$ M = F \cdot d $$
+                    </div>
+                    <p class="mt-2 text-sm text-slate-700 font-medium">
+                        *Trong đó: $F$ là độ lớn lực tác dụng ($\text{N}$); $d$ là <b>cánh tay đòn</b> - khoảng cách vuông góc hạ từ trục quay đến giá của lực ($\text{m}$). Đơn vị chuẩn hệ SI là Newtơn mét ($\text{N}\cdot\text{m}$).*
+                    </p>
+                </div>
+
+                <div class="bg-fuchsia-50 p-5 rounded-lg border border-fuchsia-200">
+                    <h3 class="text-xl font-bold text-fuchsia-700 mb-2">2. Khái niệm Ngẫu lực và Moment ngẫu lực</h3>
+                    <p class="mb-2">Ngẫu lực là hệ hai lực song song, ngược chiều, có độ lớn bằng nhau ($F_1 = F_2 = F$) và cùng tác dụng đồng thời vào một vật rắn.</p>
+                    <p class="mb-3 font-semibold text-fuchsia-900">💡 Tác dụng độc đáo của ngẫu lực:</p>
+                    <p class="mb-3">Vì hai lực thành phần ngược chiều cùng cường độ nên hợp lực tổng của hệ bằng không ($\vec{F}_{hl} = \vec{F}_1 + \vec{F}_2 = \vec{0}$). Do đó, ngẫu lực <b>chỉ làm cho vật quay tròn</b>, tuyệt đối không gây ra chuyển động tịnh tiến dời khối tâm cho vật. Biểu thức tính moment ngẫu lực:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold text-fuchsia-900">
+                        $$ M = F \cdot d $$
+                    </div>
+                    <p class="mt-2 text-sm text-slate-700 font-medium">*Trong đó: $F$ là độ lớn của một lực thành phần ($\text{N}$); $d$ là khoảng cách giữa hai giá song song của hai lực ($\text{m}$).*</p>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab3'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-2 text-purple-800 border-l-4 border-purple-600 pl-3">Khảo sát Tác dụng khuếch đại quay của Cánh tay đòn cờ lê</h2>
+                <p class="mb-6 text-gray-700 text-lg">Mô phỏng bài toán kỹ thuật dùng cờ lê mở đai ốc bị rỉ sét (yêu cầu moment mở tối thiểu là $15\text{ N}\cdot\text{m}$). Hãy thay đổi cường độ lực bấm cơ tay $F$ qua thanh trượt để trực quan hóa đồ thị tuyến tính moment sinh ra theo chiều dài cờ lê tăng dần từ $0$ đến $50\text{ cm}$.</p>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-300 shadow-sm flex flex-col justify-center">
+                        <h3 class="font-bold text-xl mb-6 text-gray-800 border-b pb-2">Thông số lực cơ tay</h3>
+                        
+                        <div class="mb-6">
+                            <label class="flex justify-between font-bold text-base mb-2 text-purple-700">
+                                <span>Lực cơ tay ép vuông góc ($F$)</span>
+                                <span>{{ f_force }} N</span>
+                            </label>
+                            <input type="range" v-model.number="f_force" @input="updateChartRealtime" min="10" max="100" step="5" class="w-full h-3 bg-purple-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="bg-purple-100 p-4 rounded-lg border border-purple-300 shadow-inner space-y-2 text-slate-900 font-medium text-sm">
+                            <p class="text-sm font-bold text-purple-800 text-center border-b border-purple-200 pb-1">Trạng thái kỹ thuật hệ thống:</p>
+                            <div class="flex justify-between">
+                                <span>Ngưỡng moment cần mở:</span>
+                                <span class="font-bold text-red-600">15.00 N.m</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Chiều dài cần thiết tối thiểu:</span>
+                                <span class="font-bold text-purple-900">{{ (targetMoment / f_force * 100).toFixed(1) }} cm</span>
+                            </div>
+                            <p class="text-xs text-slate-600 italic font-medium pt-2 border-t border-purple-200 mt-2">*Biện chứng thanh đòn: Khi lực cơ tay $F$ càng nhỏ, ta vẫn có thể dễ dàng mở đai ốc kẹt bằng cách chọn chiếc cờ lê có chiều dài cánh tay đòn lớn hơn.*</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-gray-200 shadow-md">
+                        <div class="relative w-full h-[410px]">
+                            <canvas id="momentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab4'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-purple-800 border-l-4 border-purple-600 pl-3">Trắc nghiệm tư duy Động lực học vật rắn quay</h2>
+                <p class="mb-6 text-gray-700 text-lg">Hệ thống câu hỏi ma trận bóc tách quét sạch lỗi ngộ nhận điểm đặt của lực và trạng thái động học quay đặc trưng của hệ ngẫu lực.</p>
+                
+                <div class="flex flex-col gap-8">
+                    <div v-for="(q, qIndex) in quizData" :key="q.id" class="bg-white p-6 rounded-xl border shadow-sm border-gray-200">
+                        <span class="inline-block px-4 py-1 bg-purple-100 text-purple-800 text-sm font-bold rounded-full mb-3 shadow-sm">
+                            Mức độ: {{ q.level }}
+                        </span>
+                        
+                        <p class="text-xl font-bold mb-4 text-gray-800 leading-snug" v-html="q.question"></p>
+                        
+                        <div v-if="q.type === 'choice'" class="flex flex-col gap-3">
+                            <div v-for="option in q.options" :key="option.id"
+                                 @click="selectOption(q, option)"
+                                 :class="['p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 text-lg', getOptionClass(q, option)]">
+                                <span class="font-bold mr-3 bg-white px-2 py-1 rounded shadow-sm">{{ option.id }}</span> 
+                                <span v-html="option.text"></span>
+                            </div>
+                            
+                            <div v-if="q.selectedOption" 
+                                 :class="['mt-4 p-5 rounded-lg border-l-4 animate-fade-in text-lg shadow-inner', 
+                                          q.selectedOption.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                                <p class="font-bold mb-1">{{ q.selectedOption.isCorrect ? '🎉 Tuyệt vời!' : '💡 Phân tích lỗi ngộ nhận sai lầm:' }}</p>
+                                <p v-html="q.selectedOption.feedback"></p>
+                            </div>
+                        </div>
+
+                        <div v-if="q.type === 'input'" class="flex flex-col gap-4">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-slate-50 p-5 rounded-lg border border-gray-200">
+                                <label class="font-bold text-gray-700 text-lg">Nhập đáp án số học:</label>
+                                <input type="text" v-model="q.studentAnswer" placeholder="Ví dụ: 0,30" 
+                                       class="p-3 border-2 border-gray-400 rounded-lg text-lg w-full sm:w-64 focus:outline-none focus:border-purple-500 font-bold text-center tracking-wider shadow-sm">
+                                <button @click="checkInput(q)" class="px-8 py-3 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 transition-colors text-lg shadow-md w-full sm:w-auto">
+                                    Nộp bài chấm điểm
+                                </button>
+                            </div>
+                            
+                            <div v-if="q.isAnswered" 
+                                 :class="['mt-2 p-5 rounded-lg border-l-4 animate-fade-in text-lg shadow-inner', 
+                                          q.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                                <p class="font-bold mb-1">{{ q.isCorrect ? '🎉 Chúc mừng bạn làm bài hoàn hảo!' : '💡 Hướng dẫn biện chứng vật lý:' }}</p>
+                                <p v-html="q.isCorrect ? q.feedbackSuccess : q.feedbackError"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    tabs: [
+                        { id: 'tab1', name: '1. Khởi động' },
+                        { id: 'tab2', name: '2. Lý thuyết cốt lõi' },
+                        { id: 'tab3', name: '3. Mô phỏng Đồ thị' },
+                        { id: 'tab4', name: '4. Đánh giá Năng lực' }
+                    ],
+                    currentTab: 'tab1',
+
+                    // Khởi tạo mảng Kéo - Thả phân loại Tab 1
+                    conceptZones: [
+                        { id: 'moment_luc_don', title: 'Vung đặc trưng cho Một lực đơn lẻ — Moment lực ($M$)', items: [] },
+                        { id: 'ngau_luc_cap', title: 'Vùng đặc trưng cho Cặp lực trực đối song song — Ngẫu lực', items: [] }
+                    ],
+                    formulaBank: [
+                        { id: 'prop_m1', text: 'Đại lượng vật lý đặc trưng cho tác dụng làm quay của một lực đơn lẻ quanh một trục hoặc một điểm cố định.', matchId: 'moment_luc_don' },
+                        { id: 'prop_n1', text: 'Hệ gồm hai lực song song, ngược chiều, có độ lớn bằng nhau và cùng tác dụng đồng thời vào một vật rắn.', matchId: 'ngau_luc_cap' },
+                        { id: 'prop_m2', text: 'Độ lớn được xác định bằng tích số giữa cường độ lực và cánh tay đòn hình học: M = F . d.', matchId: 'moment_luc_don' },
+                        { id: 'prop_n2', text: 'Có hợp lực tổng bằng không nhưng véc-tơ moment tổng khác không, dẫn đến tác dụng độc đáo: chỉ làm cho vật quay tròn.', matchId: 'ngau_luc_cap' },
+                        { id: 'prop_m3', text: 'Ví dụ: Người thợ cơ khí dùng một chiếc cờ lê thuôn dài để siết chặt hoặc tháo mở một đai ốc bị rỉ sét.', matchId: 'moment_luc_don' },
+                        { id: 'prop_n3', text: 'Ví dụ: Người tài xế bám đối xứng hai tay vào vô lăng ô tô, cùng dùng lực xoay tròn để điều khiển xe chuyển hướng.', matchId: 'ngau_luc_cap' }
+                    ],
+
+                    // Khởi tạo các biến số mô phỏng đồ thị thanh đòn cờ lê Tab 3
+                    f_force: 40.0,       
+                    targetMoment: 15.0,  
+                    myChart: null,
+
+                    // Hệ thống câu hỏi ma trận bẫy tư duy phản hồi 2x2 Tab 4
+                    quizData: [
+                        {
+                            id: 1, level: 'Nhận biết', type: 'choice',
+                            question: 'Trong động lực học vật rắn, đại lượng cánh tay đòn ($d$) của một lực làm quay vật được định nghĩa chuẩn xác hình học là khoảng cách tính từ đâu đến đâu?',
+                            options: [
+                                { id: 'A', text: 'Khoảng cách từ trục quay đến điểm đặt của lực tác dụng lên vật.', isCorrect: false, feedback: '<b>BẪY ĐIỂM ĐẶT KINH ĐIỂN — Lỗi nhầm lẫn hình học vẹt:</b> Học sinh rất hay nhầm cánh tay đòn là khoảng cách đến điểm đặt của lực. Hãy nhớ, cánh tay đòn bắt buộc phải là khoảng cách vuông góc hạ từ trục quay đến <i>giá của lực</i> (đường thẳng chứa véc-tơ lực), không phải đến điểm đặt!' },
+                                { id: 'B', text: 'Khoảng cách vuông góc hạ từ trục quay đến giá của lực (đường thẳng chứa véc-tơ lực).', isCorrect: true, feedback: '<b>Chính xác tuyệt đối!</b> Cánh tay đòn $d$ bắt buộc phải là khoảng cách vuông góc hạ từ trục quay đến giá của lực. Khái niệm hình học này quyết định độ lớn hiệu ứng moment làm quay vật.' },
+                                { id: 'C', text: 'Khoảng cách nằm ngang nối từ trọng tâm vật đến mặt tiếp xúc cơ học.', isCorrect: false, feedback: '<b>Lỗi định hình sai phương trục:</b> Cánh tay đòn phụ thuộc hoàn toàn vào vị trí trục quay cố định và phương véc-tơ lực tác dụng, không liên quan đến mặt tiếp xúc nền đất.' },
+                                { id: 'D', text: 'Chiều dài toàn bộ thanh đòn tính từ điểm đầu cơ học đến điểm cuối cơ học.', isCorrect: false, feedback: '<b>Lỗi nhầm chiều dài vật thể:</b> Chiều dài của thanh đòn hay cờ lê chỉ trùng với cánh tay đòn khi lực tác dụng được bấm vuông góc tuyệt đối với thanh.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 2, level: 'Thông hiểu', type: 'choice',
+                            question: 'Một vật rắn tự do hoàn toàn (không có trục quay cố định) chịu tác dụng đồng thời của một ngẫu lực. Trạng thái chuyển động tiếp theo của vật rắn này bộc lộ đặc điểm gì?',
+                            options: [
+                                { id: 'A', text: 'Vật rắn vừa bị quay tròn, vừa bị đẩy chuyển động tịnh tiến lao đi nhanh dần đều.', isCorrect: false, feedback: '<b>BẪY CHUYỂN ĐỘNG — Lỗi ngộ nhận động lực học:</b> Bạn nghĩ có lực tác dụng thì vật phải lao đi tịnh tiến? Hãy nhớ ngẫu lực gồm 2 lực ngược chiều cùng độ lớn nên hợp lực tổng bằng không ($\\vec{F}_{hl} = \\vec{0}$). Thiếu hợp lực tịnh tiến, vật không thể lao đi tịnh tiến!' },
+                                { id: 'B', text: 'Vật rắn chỉ bị quay tròn quanh một trục đi qua trọng tâm của nó và hoàn toàn không dịch chuyển tịnh tiến.', isCorrect: true, feedback: '<b>Tư duy khoa học lý luận rất sắc bén!</b> Vì hệ ngẫu lực có hợp lực tổng triệt tiêu bằng không, nên vật rắn tự do không bị biến đổi vận tốc tịnh tiến khối tâm. Tuy nhiên, moment tổng của hệ lực đối với trọng tâm khác không, do đó ngẫu lực <i>chỉ có tác dụng làm quay vật quanh trọng tâm của nó</i>.' },
+                                { id: 'C', text: 'Vật rắn đứng yên bất động hoàn toàn vì hợp lực tổng tác dụng đã triệt tiêu bằng 0.', isCorrect: false, feedback: '<b>Lỗi bỏ qua hiệu ứng moment làm quay:</b> Mặc dù hợp lực bằng không khiến vật không tịnh tiến, nhưng cặp lực lệch trục này tạo ra véc-tơ moment quay cùng chiều, làm vật quay tít quanh trục trọng tâm.' },
+                                { id: 'D', text: 'Vật rắn chuyển động chậm dần rồi dừng lại do hai lực thành phần tự triệt tiêu lẫn nhau.', isCorrect: false, feedback: '<b>Lỗi sai bản chất cặp lực tương tác:</b> Hai lực tác dụng ở hai vị trí lệch trục đối xứng khác nhau nên chúng bổ trợ nhau tạo tác dụng quay, không tự triệt tiêu hiệu ứng làm quay.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 3, level: 'Vận dụng', type: 'choice',
+                            question: 'Một người bác tài xế tác dụng một ngẫu lực bám đối xứng hai bên vào vô lăng ô tô có đường kính hình học đo được là $40\\text{ cm}$. Biết độ lớn của mỗi lực thành phần song song ngược chiều là $25\\text{ N}$. Hãy tính toán độ lớn moment ngẫu lực tác dụng làm quay vô lăng?',
+                            options: [
+                                { id: 'A', text: '$1000\\text{ N}\\cdot\\text{m}$', isCorrect: false, feedback: '<b>Lỗi quên đổi đơn vị đo chuẩn:</b> Bạn đã lấy trực tiếp cường độ lực $25\text{ N}$ nhân với $40\text{ cm}$ mà quên mất đơn vị chuẩn SI của cánh tay đòn bắt buộc phải quy đổi sang đơn vị mét ($\\text{m}$).' },
+                                { id: 'B', text: '$10\\text{ N}\\cdot\\text{m}$', isCorrect: true, feedback: '<b>Hoàn toàn chính xác!</b> Quy đổi đường kính khoảng cách giữa hai giá lực: $d = 40\\text{ cm} = 0,4\\text{ m}$. Công thức tính moment ngẫu lực tổng quát: $M = F \\cdot d = 25 \\cdot 0,4 = 10\\text{ N}\\cdot\\text{m}$. Lấy độ lớn của một lực nhân khoảng cách giữa hai giá.' },
+                                { id: 'C', text: '$20\\text{ N}\\cdot\\text{m}$', isCorrect: false, feedback: '<b>BẪY NHÂN ĐÔI LỰC — Lỗi sai biểu thức ngẫu lực:</b> Có vẻ bạn đã lấy tổng hai lực thành phần ($25 + 25 = 50\text{ N}$) rồi nhân với khoảng cách $0,4\text{ m}$. Hãy nhớ biểu thức moment ngẫu lực chỉ lấy độ lớn của <i>một lực $F$</i> nhân với khoảng cách giá $d$.' },
+                                { id: 'D', text: '$5\\text{ N}\\cdot\\text{m}$', isCorrect: false, feedback: '<b>Lỗi chia đôi bán kính vô lý:</b> Bạn đã lấy đường kính đem chia đôi thành bán kính $0,2\text{ m}$ một cách sai lệch. Khoảng cách $d$ trong biểu thức ngẫu lực là khoảng cách giữa 2 giá (tương đương đường kính vô lăng tròn).' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 4, level: 'Vận dụng cao', type: 'input',
+                            question: 'Một người thợ sửa chữa xe máy dùng một chiếc cờ lê kỹ thuật dài để tháo mở một đai ốc bánh xe bị kẹt cứng. Để đai ốc bắt đầu bứt phá bám dính và xoay mở, hệ thống yêu cầu một moment lực tác dụng tối thiểu có độ lớn là $12,0\\text{ N}\\cdot\\text{m}$. Biết cường độ lực tối đa mà cơ tay của người thợ có thể bấm vuông góc vào đầu tay cầm cờ lê là $40\\text{ N}$. Hãy tính toán chiều dài hiệu dụng tối thiểu $d$ của chiếc cờ lê này (Đơn vị: m) để người thợ có thể hoàn thành công việc dễ dàng? <br><span class="text-sm text-red-600 mt-2 block italic">*Lưu ý: Kết quả phải định dạng chính xác 4 ký tự, bao gồm cả dấu phẩy làm tròn số học thập phân (Ví dụ: 0,25 hoặc 0,30).*</span>',
+                            correctAnswer: '0,30',
+                            feedbackSuccess: '🎉 <b>Kỹ năng toán lý biện chứng quá xuất sắc! Bạn đã làm chủ phương trình moment lực thiết kế công trình công cụ cơ khí:</b><br>1. Xuất phát từ biểu thức định lượng moment lực tác dụng vuông góc: $M = F \\cdot d$.<br>2. Biến đổi đại số để tìm chiều dài cánh tay đòn thanh công cụ tối thiểu: $d = \\frac{M_{min}}{F_{max}}$.<br>3. Thay thế giá trị số liệu thực tế từ đề bài: $d = \\frac{12}{40} = 0,3\\text{ m}$. Do ràng buộc hệ thống phần mềm yêu cầu cấu trúc chuỗi gồm chính xác 4 ký tự chữ số làm tròn số học thập phân nên kết quả chuẩn được ghi nhận là <b>0,30</b>.',
+                            feedbackError: '💡 <b>Hướng dẫn tháo gỡ điểm nghẽn toán lý định lượng thanh đòn quay:</b><br>1. Bước 1: Áp dụng hệ thức liên hệ toán lý tính cánh tay đòn cờ lê: $d = \\frac{M}{F}$.<br>2. Bước 2: Tiến hành phép tính chia số học trực tiếp: Lấy giá trị moment lực tối thiểu đề bài yêu cầu ($12$) chia cho lực bấm cơ tay tối đa ($40$).<br>3. Kết quả thu được là giá trị phân số thập phân gọn gàng bằng 0,3 m. Vì quy tắc phần mềm bắt buộc định dạng chuỗi gồm chuẩn xác 4 ký tự chữ số nên Thầy/Cô hãy bảo học sinh gõ thêm số 0 ở đuôi thành "0,30" nhé. Hãy nhập lại để hoàn tất kiểm tra.',
+                            studentAnswer: '',
+                            isAnswered: false,
+                            isCorrect: false
+                        }
+                    ]
+                }
+            },
+            mounted() {
+                this.initChart();
+                this.triggerMathJax();
+            },
+            methods: {
+                // Chuyển đổi giữa các Tab linh hoạt và tự động kích hoạt loại bỏ lỗi font công thức
+                switchTab(tabId) {
+                    this.currentTab = tabId;
+                    this.triggerMathJax();
+                    if (tabId === 'tab3' && this.myChart) {
+                        this.$nextTick(() => {
+                            this.myChart.resize(); // Khắc phục lỗi co cóp giao diện đồ thị Chart.js khi dùng kết hợp v-show của Vue
+                        });
+                    }
+                },
+                // Kích hoạt MathJax quét động cập nhật các biểu thức toán cơ học
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        if (window.MathJax && window.MathJax.typesetPromise) {
+                            window.MathJax.typesetPromise().catch((err) => console.log('MathJax Error: ', err));
+                        }
+                    });
+                },
+                // Tính toán màu sắc của các ô đích đến dựa trên tính đúng đắn logic của thao tác kéo thả
+                getZoneColor(zone) {
+                    if (zone.items.length === 0) return 'border-gray-300 bg-slate-50';
+                    const isAllCorrect = zone.items.every(item => item.matchId === zone.id);
+                    return isAllCorrect ? 'bg-green-100 border-green-500 text-green-950' : 'bg-red-100 border-red-500 text-red-950';
+                },
+                // Hàm toán lý tính toán dữ liệu đường thẳng dốc lên của Moment lực tuyến tính: M = F * d
+                generateChartData() {
+                    const labels = [];
+                    const actualMomentData = [];
+                    const requiredLimitData = [];
+
+                    for (let d = 0; d <= 0.5; d += 0.05) {
+                        const d_cm = (d * 100).toFixed(0);
+                        labels.push(d_cm + ' cm');
+                        
+                        const m_val = this.f_force * d;
+                        actualMomentData.push(m_val.toFixed(2));
+                        requiredLimitData.push(this.targetMoment.toFixed(2));
+                    }
+                    return { labels, actualMomentData, requiredLimitData };
+                },
+                // Thiết lập đồ thị gốc tuyến tính kết hợp ngưỡng hằng số nằm ngang
+                initChart() {
+                    const ctx = document.getElementById('momentChart').getContext('2d');
+                    const { labels, actualMomentData, requiredLimitData } = this.generateChartData();
+
+                    this.myChart = Vue.markRaw(new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Moment thực tế sinh ra M = F.d (N.m)',
+                                    data: actualMomentData,
+                                    borderColor: 'rgba(126, 34, 206, 1)', 
+                                    backgroundColor: 'rgba(126, 34, 206, 0.05)',
+                                    borderWidth: 3,
+                                    fill: true,
+                                    tension: 0.1,
+                                    pointRadius: 4
+                                },
+                                {
+                                    label: 'Ngưỡng mở đai ốc tối thiểu cần thiết (15 N.m)',
+                                    data: requiredLimitData,
+                                    borderColor: 'rgba(220, 38, 38, 1)',
+                                    backgroundColor: 'transparent',
+                                    borderWidth: 2,
+                                    borderDash: [5, 5], // Thiết kế nét đứt cho đường giới hạn kỹ thuật
+                                    pointRadius: 0
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 120, easing: 'linear' },
+                            scales: {
+                                x: { 
+                                    title: { display: true, text: 'Chiều dài hiệu dụng cánh tay đòn cờ lê d (cm)', font: { size: 14, weight: 'bold' } },
+                                    grid: { display: false }
+                                },
+                                y: { 
+                                    title: { display: true, text: 'Độ lớn Moment tác dụng làm quay M (N.m)', font: { size: 14, weight: 'bold' } },
+                                    min: 0,
+                                    max: 55 // Khống chế dải Y vừa vặn cho lực 100N x 0.5m = 50 N.m
+                                }
+                            },
+                            plugins: {
+                                legend: { position: 'top', labels: { font: { size: 13, weight: 'bold' } } }
+                            }
+                        }
+                    }));
+                },
+                // Cập nhật real-time dữ liệu đồ thị khi học sinh kéo thanh trượt lực cơ tay F
+                updateChartRealtime() {
+                    if (!this.myChart) return;
+                    const { actualMomentData, requiredLimitData } = this.generateChartData();
+                    this.myChart.data.datasets[0].data = actualMomentData;
+                    this.myChart.data.datasets[1].data = requiredLimitData;
+                    this.myChart.update();
+                },
+                // Xử lý sự kiện học sinh chọn phương án trắc nghiệm lựa chọn
+                selectOption(question, option) {
+                    question.selectedOption = option;
+                    this.triggerMathJax(); 
+                },
+                // Định cấu hình lớp màu sắc CSS dựa theo tính đúng đắn của phương án được chọn
+                getOptionClass(question, option) {
+                    if (!question.selectedOption) return 'bg-slate-50 border-gray-200 hover:border-purple-400 hover:bg-purple-50';
+                    if (question.selectedOption.id === option.id) {
+                        return option.isCorrect ? 'bg-green-100 border-green-600 text-green-900 shadow-md font-medium' : 'bg-red-100 border-red-600 text-red-900 shadow-md font-medium';
+                    }
+                    return 'bg-slate-50 border-gray-200 opacity-50';
+                },
+                // Chấm điểm tự động và bóc tách bẫy tư duy dạng câu hỏi nhập chuỗi số làm tròn
+                checkInput(question) {
+                    question.isAnswered = true;
+                    const processedAns = question.studentAnswer.trim().replace('.', ',');
+                    question.isCorrect = (processedAns === question.correctAnswer);
+                    this.triggerMathJax();
+                }
+            },
+            updated() {
+                this.triggerMathJax();
+            }
+        });
+
+        app.component('draggable', vuedraggable);
+        app.mount('#app');
+    </script>
+</body>
+</html>
